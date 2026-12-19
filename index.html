@@ -47,7 +47,7 @@ footer{width:100%;display:flex;align-items:center;justify-content:space-between;
 <div id="overlay">
 <div class="panel">
 <h2 id="heading">Ready to catch fish?</h2>
-<p id="description">Tap the darting fish before they escape.<br>Small fish +1 &nbsp; Big fish +3</p>
+<p id="description">Tap the darting fish before they escape.<br>Large +1 &nbsp; Medium +3 &nbsp; Small +5</p>
 <button id="start" type="button" disabled>Start Game</button>
 </div>
 </div>
@@ -67,7 +67,7 @@ var palette=[['#ff910a','#ffe17d','#e44c09'],['#23d6ff','#bcf8ff','#0071b9'],['#
 function rand(a,b){return a+Math.random()*(b-a);}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function now(){return window.performance&&performance.now?performance.now():Date.now();}
-try{best=Number(localStorage.getItem('aquariumTapBest')||0)||0;}catch(e){}
+try{best=Number(localStorage.getItem('aquariumTapBestV4')||0)||0;}catch(e){}
 bestEl.textContent=best;
 function resize(){
  var rect=canvas.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
@@ -76,11 +76,13 @@ function resize(){
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);scale=rect.width/W;
 }
 function makeFish(fromEdge){
- var big=Math.random()<.25,r=big?rand(24,31):rand(15,21),dir=Math.random()<.5?-1:1;
+ var roll=Math.random(),size=roll<.25?'large':roll<.65?'medium':'small';
+ var r=size==='large'?rand(24,31):size==='medium'?rand(19,23):rand(14,18),dir=Math.random()<.5?-1:1;
+ var minSpeed=size==='large'?150:size==='medium'?210:285,maxSpeed=size==='large'?210:size==='medium'?285:360;
  var c=palette[Math.floor(Math.random()*palette.length)];
  var y=rand(top+r,bottom-r);
- return {x:fromEdge?(dir>0?left+r:right-r):rand(left+r,right-r),y:y,r:r,big:big,points:big?3:1,colors:c,
-  vx:dir*rand(big?150:220,big?250:360),vy:rand(-90,90),targetVx:0,targetVy:0,nextTurn:rand(.18,.95),dart:0,dir:dir,kind:Math.floor(rand(0,3)),wave:rand(0,6.28)};
+ return {x:fromEdge?(dir>0?left+r:right-r):rand(left+r,right-r),y:y,r:r,size:size,minSpeed:minSpeed,maxSpeed:maxSpeed,points:size==='large'?1:size==='medium'?3:5,colors:c,
+  vx:dir*rand(minSpeed,maxSpeed),vy:rand(-90,90),targetVx:0,targetVy:0,nextTurn:rand(.18,.95),dart:0,dir:dir,kind:Math.floor(rand(0,3)),wave:rand(0,6.28)};
 }
 function makeBubble(initial){
  return {x:W*rand(.064,.145),y:initial?rand(H*.13,H*.81):H*.80,r:rand(2.1,6.4),speed:rand(45,102),phase:rand(0,6.28)};
@@ -96,7 +98,7 @@ function startGame(){
 }
 function endGame(){
  phase='ended';var record=score>best;
- if(record){best=score;bestEl.textContent=best;try{localStorage.setItem('aquariumTapBest',String(best));}catch(e){}}
+ if(record){best=score;bestEl.textContent=best;try{localStorage.setItem('aquariumTapBestV4',String(best));}catch(e){}}
  timerEl.textContent='0';heading.textContent="Time's up!";
  description.textContent='Final score: '+score+' points.'+(record?' New high score!':' Try again and beat your best.');
  start.textContent='Play Again';overlay.hidden=false;hint.textContent='Every fish you see is a catchable target.';
@@ -108,7 +110,7 @@ function updateFish(f,dt,t,elapsed){
   // Randomly dart, reverse, or change depth.
   var d=Math.random()<.43?-f.dir:f.dir;
   f.dart=Math.random()<.3?1.55:1;
-  f.targetVx=d*rand(f.big?160:215,f.big?270:365)*factor*f.dart;
+  f.targetVx=d*rand(f.minSpeed,f.maxSpeed)*factor*f.dart;
   f.targetVy=rand(-135,135)*factor;
   f.nextTurn=rand(.20,1.05);
  }
